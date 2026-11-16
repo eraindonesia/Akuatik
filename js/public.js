@@ -79,6 +79,14 @@ function Listing(host, o) {
   return { run, reset, st };
 }
 
+/* ---------- kotak bagan struktur organisasi ---------- */
+const orgLevel = r => Number(String(r.level || '3').charAt(0)) || 3;
+const orgInitials = r => { const t = String(r.name || r.unit || '?').replace(/^(dr|prof|ir|drs|dra)\.?\s+/i, '').trim().split(/\s+/); return ((t[0] || '?').charAt(0) + (t[1] || '').charAt(0)).toUpperCase(); };
+function orgBox(r) {
+  const lead = orgLevel(r) === 1;
+  return `<div class="org-b ${lead ? 'lead' : ''}"><div class="org-ph">${validUrl(r.photoUrl) ? img(r.photoUrl, r.name || r.unit, r.id, 'wave') : `<span class="org-in">${esc(orgInitials(r))}</span>`}</div>${r.unit ? `<small class="org-u">${esc(r.unit)}</small>` : ''}${r.name ? `<b>${esc(r.name)}</b>` : ''}${r.position ? `<span class="org-p">${esc(r.position)}</span>` : ''}</div>`;
+}
+
 /* ---------- Beranda ---------- */
 Pages.home = function () {
   const B = ERA.S.boot, H = B.home, st = B.stats, org = B.org || {}, ld = !!B.loading;
@@ -132,8 +140,10 @@ Pages.about = async function (p, q, T) {
   } else if (sub === 'objectives') {
     host.innerHTML = `<div class="grid g3">${lines(org.objectives).map((l, i) => { const [t, d] = l.split('|'); return `<div class="card pad"><div class="stat" style="padding:0;border:0;margin-bottom:12px"><div class="ico">${icon(['book', 'db', 'leaf', 'users', 'handshake', 'shield'][i % 6], 's24')}</div></div><h3>${esc(t)}</h3><p class="muted" style="margin:0">${esc(d || '')}</p></div>`; }).join('')}</div>`;
   } else if (sub === 'structure') {
-    const lv = {}; lines(org.structure).forEach(l => { const [n, name, role] = l.split('|'); (lv[n] = lv[n] || []).push({ name, role }); });
-    host.innerHTML = '<div class="org">' + Object.keys(lv).sort().map((k, i) => `<div class="org-r ${i === 0 ? 'top' : ''}">${lv[k].map(b => `<div class="org-b ${i === 0 ? 'lead' : ''}"><b>${esc(b.name)}</b><small>${esc(b.role || '')}</small></div>`).join('')}</div>`).join('') + '</div>';
+    host.innerHTML = Views.lines(5);
+    const legacy = () => { const lv = {}; lines(org.structure).forEach(l => { const [n, name, role] = l.split('|'); (lv[n] = lv[n] || []).push({ unit: name, position: role, level: n + ' —' }); }); return lv; };
+    const chart = lv => Object.keys(lv).length ? '<div class="org">' + Object.keys(lv).sort().map((k, i) => `<div class="org-r ${i === 0 ? 'top' : ''}">${lv[k].map(orgBox).join('')}</div>`).join('') + '</div>' : Views.empty('Struktur organisasi belum diisi', 'Admin dapat mengisinya di CMS → Org Structure.', '', 'users');
+    try { await API.swr('pub.list', { entity: 'structure', size: 60 }, d => { if (!T.ok()) return; const lv = {}; d.rows.forEach(r => { (lv[orgLevel(r)] = lv[orgLevel(r)] || []).push(r); }); host.innerHTML = chart(d.rows.length ? lv : legacy()); }); } catch (e) { pageErr(host, e); }
   } else if (sub === 'team' || sub === 'partners') {
     host.innerHTML = Views.loading(8, 'g4');
     try {

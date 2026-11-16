@@ -8,6 +8,7 @@
     if (entity === 'publications') return `<div class="split"><div class="prose"><p class="muted">${esc(r.authors)} (${esc(r.year)})${r.journal ? ' · <i>' + esc(r.journal) + '</i>' : ''}</p>${md(r.abstract || 'Abstrak belum tersedia.')}${r.doi ? `<p class="mono">DOI: ${esc(r.doi)}</p>` : ''}</div><div class="col">${validUrl(r.fileUrl) ? `<a class="btn btn-p" href="${esc(r.fileUrl)}" target="_blank" rel="noopener noreferrer">${icon('download', 's16')} Unduh PDF</a>` : ''}${validUrl(r.link) ? `<a class="btn btn-o" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${icon('ext', 's16')} Tautan eksternal</a>` : ''}</div></div>`;
     if (entity === 'gallery') return `<div class="card" style="max-width:900px;margin:auto">${img(r.fileUrl, r.title, r.id, 'wave')}<div class="card-b"><p>${esc(r.caption || '')}</p><div class="muted sm">${esc(r.credit || '')}</div></div></div>`;
     if (entity === 'distribution') return `<div class="prose">${md(r.notes)}</div>`;
+    if (entity === 'structure') return `<div class="org" style="padding:20px 0"><div class="org-r top">${orgBox(r)}</div></div>`;
     return base(entity, r, x);
   };
 })();

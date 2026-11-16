@@ -36,7 +36,9 @@ const BRAND_DEFAULT = 'Ekspedisi Riset Akuatika';
 function brandName() { const n = String(setting('SITE_NAME', BRAND_DEFAULT) || BRAND_DEFAULT).trim(); return n === 'Ekspedisi Riset Akuatik' ? BRAND_DEFAULT : n; }
 function brandHtml() {
   const w = brandName().split(/\s+/).filter(Boolean);
-  return '<span class="bn"><span class="sr">' + esc(w.join(' ')) + '</span>' + w.map((x, i) => { const a = Array.from(x); return '<span class="bw bw' + (i % 3) + '" aria-hidden="true"><span class="in">' + esc(a[0]) + '</span>' + esc(a.slice(1).join('')) + '</span>'; }).join('') + '</span>';
+  const st = ERA.S.boot && ERA.S.boot.settings, known = st && Object.prototype.hasOwnProperty.call(st, 'SITE_TAGLINE');   // data server sudah tiba → kosong berarti sengaja disembunyikan
+  const tag = String(known ? st.SITE_TAGLINE : 'ERA Limnology & Marine Portal').trim();
+  return '<span class="bn"><span class="sr">' + esc(w.join(' ')) + '</span>' + w.map((x, i) => { const a = Array.from(x); return '<span class="bw bw' + (i % 3) + '" aria-hidden="true"><span class="in">' + esc(a[0]) + '</span>' + esc(a.slice(1).join('')) + '</span>'; }).join('') + (tag ? '<small class="bt">' + esc(tag) + '</small>' : '') + '</span>';
 }
 const DEFAULT_LOGO = 'https://res.cloudinary.com/qzxx5soz/image/upload/f_auto,q_auto/Logo_ERA_crop';
 function logoUrl() { const u = (ERA.S.boot && ERA.S.boot.settings && ERA.S.boot.settings.LOGO_URL) || ''; return validUrl(u) ? u : DEFAULT_LOGO; }
@@ -172,7 +174,7 @@ const Shell = {
       const sch = ERA.S.boot.schema.entities, can = k => Auth.can(sch[k].perm);
       const tabAdm = '<nav class="tabbar" aria-label="Navigasi CMS"><a href="#/app" data-k="dash">' + icon('grid') + '<span>Beranda</span></a><a href="' + (adm ? '#/app/queue' : '#/app/revisions') + '" data-k="' + (adm ? 'queue' : 'rev') + '">' + icon('clip') + '<span>' + (adm ? 'Approval' : 'Revisi') + '</span><b class="tb-n" id="tbn" hidden></b></a><button type="button" class="tb-fab" data-act="add" aria-label="Tambah data">' + icon('plus', 's24') + '</button><a href="#/app/files" data-k="files">' + icon('folder') + '<span>Berkas</span></a><button type="button" data-act="side" aria-label="Menu">' + icon('menu') + '<span>Menu</span></button></nav>';
       const ent = Object.keys(sch).filter(k => can(k) && !['team', 'partners'].includes(k)).map(k => '<a class="it" href="#/app/content/' + k + '" data-k="c-' + k + '">' + icon({ research: 'flask', expeditions: 'compass', locations: 'pin', species: 'fish', distribution: 'globe', specimens: 'layers', conservation: 'leaf', publications: 'book', news: 'file', gallery: 'image', events: 'cal', knowledge: 'db' }[k] || 'file') + sch[k].label + '</a>').join('');
-      const admOnly = adm ? '<a class="it" href="#/app/content/team" data-k="c-team">' + icon('users') + 'Team</a><a class="it" href="#/app/content/partners" data-k="c-partners">' + icon('handshake') + 'Partners</a>' : '';
+      const admOnly = adm ? '<a class="it" href="#/app/content/structure" data-k="c-structure">' + icon('layers') + 'Org Structure</a><a class="it" href="#/app/content/team" data-k="c-team">' + icon('users') + 'Team</a><a class="it" href="#/app/content/partners" data-k="c-partners">' + icon('handshake') + 'Partners</a>' : '';
       $('#app').innerHTML = '<div class="cms"><aside class="side" id="side" aria-label="Navigasi CMS"><div class="lg"><span class="on">● ONLINE</span><span class="mk logo" style="display:inline-flex;margin-bottom:10px">' + logoMark() + '</span><br><b>ERA CMS</b><small>EKSPEDISI RISET AKUATIK</small></div>' +
         '<div class="rolesw" aria-label="Peran"><span class="' + (adm ? 'on' : '') + '">Admin</span><span class="' + (!adm ? 'on' : '') + '">Member</span></div>' +
         '<h5>Core Workspace</h5><a class="it" href="#/app" data-k="dash">' + icon('grid') + (adm ? 'Console Desk' : 'My Workspace') + '</a>' +

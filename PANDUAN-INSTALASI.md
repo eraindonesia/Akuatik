@@ -108,6 +108,11 @@ Selama Client ID belum diisi, hanya **akses darurat** yang bisa masuk — itu no
 - Isi dulu: **Settings → Identity / Contact / Organization Profile**, lalu **Locations**, **Species**, **Team**, **Partners**.
 - Foto: unggah lewat tombol *Unggah* pada formulir konten (berkas awalnya **internal**, otomatis menjadi publik saat kontennya diterbitkan), atau tempel URL gambar. Video: gunakan tautan YouTube / Google Drive.
 
+### Struktur organisasi & tagline
+- **CMS → Org Structure** (khusus Admin): tiap kotak bagan berisi *Division / Unit*, *Level* (1 Pimpinan · 2 Koordinator · 3 Divisi · 4 Staf), *Person name*, *Position (Jabatan)*, *Display order*, dan **foto** (tombol *Unggah*). Foto otomatis menjadi publik saat kotak diterbitkan. Tanpa foto, tampil inisial. Hasilnya di **About → Organizational Structure**.
+- Memakai struktur teks lama? Buka **Org Structure** → tombol **Impor dari teks lama** (hanya muncul saat kosong) → lengkapi nama, jabatan, dan foto.
+- **Tagline (sublogo)** tampil di bawah nama situs di header, footer, dan halaman login. Ubah di **Settings → Identity → Tagline**; kosongkan untuk menyembunyikan.
+
 ### Alur konten
 `Draft → Submitted → (Approved | Returned for Revision | Rejected) → Published`
 Member menyimpan draf & mengajukan; Admin memutuskan di **Approvals**. Admin boleh menerbitkan langsung.
