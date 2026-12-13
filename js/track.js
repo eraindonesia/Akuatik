@@ -60,3 +60,4 @@ const Track = {
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Track.flush(); });
 window.addEventListener('pagehide', () => Track.flush());
+window.Track = Track;   // `const` tingkat atas tidak menjadi properti window; core.js memeriksa window.Track
