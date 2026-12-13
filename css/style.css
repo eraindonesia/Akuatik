@@ -451,8 +451,10 @@ button,a,.chip,.opt,.qa{touch-action:manipulation}
 .oc{position:relative;display:inline-block;min-width:100%}
 .oc-roots{display:flex;justify-content:center;align-items:flex-start;gap:48px;position:relative;z-index:1}
 .oc-b{display:flex;flex-direction:column;align-items:center}
-.oc-c{display:flex;justify-content:center;align-items:flex-start;gap:26px;margin-top:62px}
-.oc-n{--bg:#EEEBFA;--bd:#C9C2EE;--tx:#3B2E8F;position:relative;z-index:1;width:184px;min-height:46px;padding:11px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);color:var(--tx);text-align:center;box-shadow:0 1px 2px rgba(11,45,77,.06);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.oc-c{display:flex;justify-content:center;align-items:flex-start;gap:22px;margin-top:62px}
+.oc-top{position:relative;display:flex;justify-content:center;align-items:flex-start;gap:26px}
+.oc-stack>.oc-main{margin-top:56px;gap:40px}
+.oc-n{--bg:#EEEBFA;--bd:#C9C2EE;--tx:#3B2E8F;position:relative;z-index:1;width:176px;min-height:46px;padding:11px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);color:var(--tx);text-align:center;box-shadow:0 1px 2px rgba(11,45,77,.06);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .oc-n.op{--bg:#E3F4EE;--bd:#A8D8C6;--tx:#1F5E48}
 .oc-n.ad{--bg:#F1EEE7;--bd:#D9D2C3;--tx:#3D3A33}
 [data-theme=dark] .oc-n{--bg:#262148;--bd:#4C4496;--tx:#D9D3FF}
@@ -479,6 +481,8 @@ button,a,.chip,.opt,.qa{touch-action:manipulation}
   .oc-wrap{overflow:visible;padding:4px 0}.oc{display:block}
   .oc-roots{flex-direction:column;align-items:stretch;gap:12px}
   .oc-b{align-items:stretch}
+  .oc-top{flex-direction:column;align-items:stretch;gap:10px}
+  .oc-stack>.oc-main{margin-top:12px!important;margin-left:0!important;padding-left:0;border-left:0;gap:12px}
   .oc-c{flex-direction:column;align-items:stretch;gap:10px;margin:10px 0 0 14px!important;padding-left:14px;border-left:2px solid var(--border)}
   .oc-n{width:auto;flex-direction:row;justify-content:flex-start;text-align:left;gap:12px;padding:10px 12px}
   .oc-ph{width:42px;height:42px;margin:0}

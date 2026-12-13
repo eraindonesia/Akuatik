@@ -108,9 +108,25 @@ const OrgChart = {
     const ln = d => `<svg width="38" height="10" aria-hidden="true"><path d="M1 5H30" class="${d ? 'oc-ld' : 'oc-ls'}"/><path d="M29 1.5L36 5L29 8.5z" class="${d ? 'oc-mk-d' : 'oc-mk-s'}"/></svg>`;
     return `<div class="oc-leg"><div>${[['Command line', 0], ['Coordination line', 1]].map(x => `<span>${ln(x[1])} ${x[0]}</span>`).join('')}</div><div>${[['mg', 'Management and support'], ['op', 'Operations'], ['ad', 'Advisor / other']].filter(x => used[x[0]]).map(x => `<span><i class="oc-sw ${x[0]}"></i> ${x[1]}</span>`).join('')}</div></div>`;
   },
+  /** Advisor tanpa atasan → baris paling atas, di tengah, di atas pimpinan. Bawahan langsung advisor (mis. President Director) naik jadi akar utama. */
+  split(all) {
+    const tops = all.filter(n => this.kind(n.r.kind) === 'ad');
+    let main = all.filter(n => tops.indexOf(n) < 0);
+    if (!tops.length || (!main.length && !tops.some(t => t.kids.some(k => this.kind(k.r.kind) !== 'ad')))) return { tops: [], main: all, link: {} };
+    const link = {};
+    tops.forEach(t => { const keep = []; t.kids.forEach(k => { if (this.kind(k.r.kind) === 'ad') keep.push(k); else { link[k.r.id] = 1; main.push(k); } }); t.kids = keep; });
+    main.sort((x, y) => (Number(x.r.order) || 999) - (Number(y.r.order) || 999));
+    if (!Object.keys(link).length && main.length) link[main[0].r.id] = 1;     // tanpa tautan eksplisit → advisor menaungi akar pertama (pimpinan)
+    return { tops: tops, main: main, link: link };
+  },
   html(rows) {
-    const roots = this.build(rows), seen = {};
-    return `<div class="oc-wrap"><div class="oc"><div class="oc-roots">${roots.map(n => this.node(n, seen)).join('')}</div><svg class="oc-svg" aria-hidden="true"></svg></div></div>${this.legend(rows)}`;
+    const sp = this.split(this.build(rows)), seen = {};
+    const main = sp.main.map(n => this.node(n, seen)).join('');
+    const body = sp.tops.length
+      ? `<div class="oc-b oc-stack"><div class="oc-top">${sp.tops.map(n => this.node(n, seen)).join('')}</div><div class="oc-c oc-main">${main}</div></div>`
+      : main;
+    const svg = `<svg class="oc-svg" aria-hidden="true"></svg>`;
+    return `<div class="oc-wrap"><div class="oc" data-link="${esc(Object.keys(sp.link).join(' '))}"><div class="oc-roots">${body}</div>${svg}</div></div>${this.legend(rows)}`;
   },
   /** geometri murni: kotak induk P dan anak-anak → daftar jalur SVG. Anak di dalam bentang induk → garis lurus; di luar → siku berjenjang. */
   paths(P, kids) {
@@ -150,12 +166,33 @@ const OrgChart = {
   },
   draw(host) {
     const oc = host.querySelector('.oc'), svg = oc && oc.querySelector('.oc-svg'); if (!svg) return;
+    const boxes = Array.from(oc.querySelectorAll('.oc-n')), top = oc.querySelector('.oc-top');
+    boxes.forEach(e => { e.style.left = ''; }); if (top) top.style.left = '';
     if ((window.innerWidth || 1024) <= 768) { svg.innerHTML = ''; return; }       // ponsel: daftar bersarang, tanpa garis
+    // jumlah bawahan ganjil (≥3) → atasan tepat di atas bawahan tengah (garis tengah lurus, seperti bagan acuan). Dari bawah ke atas.
+    const cx = e => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
+    boxes.slice().reverse().forEach(e => {
+      const c = e.parentNode.querySelector(':scope > .oc-c'), ks = c ? Array.from(c.querySelectorAll(':scope > .oc-b > .oc-n')) : [];
+      if (ks.length >= 3 && ks.length % 2) e.style.left = Math.round(cx(ks[(ks.length - 1) / 2]) - cx(e)) + 'px';
+    });
+    if (top) { const hs = (oc.dataset.link || '').split(' ').filter(Boolean).map(id => oc.querySelector('.oc-main .oc-n[data-id="' + CSS.escape(id) + '"]')).filter(Boolean);
+      if (hs.length === 1) top.style.left = Math.round(cx(hs[0]) - cx(top)) + 'px'; }
     const R = oc.getBoundingClientRect(), els = Array.from(oc.querySelectorAll('.oc-n')), by = {}, kids = {};
     els.forEach(e => { const r = e.getBoundingClientRect(); by[e.dataset.id] = { id: e.dataset.id, l: r.left - R.left, r: r.right - R.left, t: r.top - R.top, b: r.bottom - R.top, cx: (r.left + r.right) / 2 - R.left, rel: e.dataset.rel, p: e.dataset.p }; });
-    Object.keys(by).forEach(id => { const n = by[id]; if (n.p && by[n.p]) (kids[n.p] = kids[n.p] || []).push(n); });
+    const lk = {}; (oc.dataset.link || '').split(' ').forEach(id => { if (id) lk[id] = 1; });   // pimpinan di bawah advisor digambar terpisah (rel advisor)
+    Object.keys(by).forEach(id => { const n = by[id]; if (n.p && by[n.p] && !lk[id]) (kids[n.p] = kids[n.p] || []).push(n); });
     let d = '<defs><marker id="oc-as" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="oc-mk-s"/></marker><marker id="oc-ad" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="oc-mk-d"/></marker></defs>';
     Object.keys(kids).forEach(pid => this.paths(by[pid], kids[pid]).forEach(p => { d += `<path d="${p.d}" class="${p.solid ? 'oc-ls' : 'oc-ld'}" marker-end="url(#${p.solid ? 'oc-as' : 'oc-ad'})"/>`; }));
+    // advisor (baris atas) → pimpinan: garis koordinasi putus-putus lewat satu rel horizontal, satu panah di tiap pimpinan
+    const tops = Array.from(oc.querySelectorAll('.oc-top > .oc-b > .oc-n')).map(e => by[e.dataset.id]).filter(Boolean);
+    const heads = (oc.dataset.link || '').split(' ').map(id => by[id]).filter(Boolean);
+    if (tops.length && heads.length) {
+      const tb = Math.max.apply(null, tops.map(t => t.b)), ht = Math.min.apply(null, heads.map(h => h.t)), y = Math.round((tb + ht) / 2);
+      const xs = tops.map(t => t.cx).concat(heads.map(h => h.cx)), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+      tops.forEach(t => { d += `<path d="M${t.cx} ${t.b}V${y}" class="oc-ld"/>`; });
+      if (x1 - x0 > 1) d += `<path d="M${x0} ${y}H${x1}" class="oc-ld"/>`;
+      heads.forEach(h => { d += `<path d="M${h.cx} ${y}V${h.t}" class="oc-ld" marker-end="url(#oc-ad)"/>`; });
+    }
     svg.setAttribute('width', oc.scrollWidth); svg.setAttribute('height', oc.scrollHeight); svg.innerHTML = d;
   },
   mount(host, rows) {
