@@ -99,10 +99,15 @@ const Shell = {
   fitNav() {   // menu otomatis menjadi tombol ☰ bila tidak muat (berlaku di zoom / lebar layar berapa pun)
     const nav = $('.nav'), ul = nav && $('.menu', nav); if (!ul) return;
     const over = () => Array.from(ul.children).reduce((a, li) => a + li.getBoundingClientRect().width, 0) > ul.clientWidth - 6;
+    const side = () => {   // kolom kiri (logo) & kanan (tombol) dibuat sama lebar → menu tepat di tengah layar
+      nav.style.removeProperty('--side');
+      const b = $('.brand', nav), r = $('.nav-r', nav);
+      nav.style.setProperty('--side', Math.ceil(Math.max(b ? b.getBoundingClientRect().width : 0, r ? r.getBoundingClientRect().width : 0)) + 'px');
+    };
     nav.classList.remove('tight'); nav.classList.remove('compact');
-    if (!over()) return;                         // 1) susunan penuh muat
+    side(); if (!over()) return;                 // 1) susunan penuh muat
     nav.classList.add('tight');                  // 2) rapat: tagline & label tombol disembunyikan, jarak diperkecil
-    if (over()) nav.classList.add('compact');    // 3) tetap tak muat → tombol ☰
+    side(); if (over()) nav.classList.add('compact');    // 3) tetap tak muat → tombol ☰
   },
   bindOnce() {
     if (this._g) return; this._g = 1;
@@ -134,6 +139,7 @@ const Shell = {
         '<div class="drawer-m" id="dm"><nav aria-label="Menu utama"><div class="row sp" style="margin-bottom:8px"><b>Menu</b><button class="btn btn-o btn-ic" data-act="burger" aria-label="Tutup">' + icon('x') + '</button></div><div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:nowrap"><a class="btn btn-p" id="dm-login" href="#/login" style="flex:1">' + icon('user', 's16') + '<span>Member Login</span></a><button class="btn btn-o btn-ic" data-theme-ic data-act="theme" aria-label="Ganti tema">' + icon(Theme.get() === 'dark' ? 'sun' : 'moon') + '</button><button class="btn btn-o btn-ic" data-act="search" aria-label="Cari">' + icon('search') + '</button></div><a class="btn btn-o btn-block" href="#/" style="margin-bottom:8px">Beranda</a>' + m.map(i => '<details><summary>' + esc(i.label) + icon('chevD', 's16') + '</summary>' + i.subs.map(s => '<a href="#' + i.path + '/' + s[0] + '">' + esc(s[1]) + '</a>').join('') + '</details>').join('') + '</nav></div>' + TAB_PUB;
       this.bindPublic();
     }
+    $('.nav').addEventListener('load', e => { if (e.target.tagName === 'IMG') Shell.fitNav(); }, true);   // logo selesai dimuat → hitung ulang lebar kolom
     this.bindOnce(); this.fitNav(); requestAnimationFrame(() => Shell.fitNav());
     $$('.menu>li').forEach(li => li.classList.toggle('act', li.dataset.k === active));
     const dl = $('#dm-login'); if (dl) { dl.href = Auth.on ? '#/app' : '#/login'; dl.querySelector('span').textContent = Auth.on ? 'Dashboard' : 'Member Login'; }
@@ -151,6 +157,7 @@ const Shell = {
     const b = $('.nav .brand .bn'), im = $('.nav .logo-img');
     if (b) b.outerHTML = brandHtml();
     if (im && im.getAttribute('src') !== logoUrl()) im.src = logoUrl();
+    this.fitNav();
   },
   searchBox() {
     const m = Modal.open({ title: 'Cari di portal ERA', body: '<form id="gs"><div class="inp-ic">' + icon('search') + '<input class="inp" name="q" placeholder="Nama spesies, penelitian, publikasi, lokasi…" aria-label="Kata kunci" autocomplete="off" required minlength="2"></div><p class="help">Contoh: <a href="#/search?q=oryzias" data-x>oryzias</a>, <a href="#/search?q=matano" data-x>matano</a>, <a href="#/search?q=konservasi" data-x>konservasi</a></p></form>' });

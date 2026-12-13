@@ -219,7 +219,6 @@ pre.json{background:#001830;color:#BFE9FF;border-radius:12px;padding:16px;overfl
 .login-r{display:grid;place-items:center;padding:32px;background:var(--bg)}.login-card{width:min(420px,100%)}
 
 /* ---------- Responsive ---------- */
-@media(max-width:1320px){.menu{display:none}.burger{display:inline-flex}}
 @media(max-width:1180px){.menu{display:none}.burger{display:inline-flex}.g4{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(2){border-right:0}.foot .grid{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.subnav{top:72px}}
 @media(max-width:980px){:root{--gut:20px}.split,.rev,.sp-layout,.g2,.g3{grid-template-columns:1fr}.fside{position:static}.map-full{grid-template-columns:1fr;height:auto}.map-side{max-height:300px;border-right:0;border-bottom:1px solid var(--border)}.map-box .map{min-height:440px}
  .cms{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;bottom:0;width:270px;z-index:95;transform:translateX(-100%);transition:.22s}.side.open{transform:none;box-shadow:var(--sh3)}.cmain{padding:16px}.ctop{padding:8px 14px}.login-wrap{grid-template-columns:1fr}.login-l{display:none}.tax{grid-template-columns:repeat(2,1fr)}.step-cards{grid-template-columns:1fr}.sec{padding:52px 0}.hero-main{padding:64px 0 96px}.cta{padding:32px 20px}.kv{grid-template-columns:110px 1fr}}
@@ -272,7 +271,7 @@ pre.json{background:#001830;color:#BFE9FF;border-radius:12px;padding:16px;overfl
 .menu>li>a{padding:26px 6px;font-size:13px}
 .menu>li>a .ic{width:12px;height:12px;margin-left:1px}
 .nav-r{gap:6px}
-.nav.tight .nav.tight .menu>li>a{padding:26px 4px;font-size:12.5px}
+.nav.tight .menu>li>a{padding:26px 4px;font-size:12.5px}
 .nav.tight #nav-login span{display:none}.nav.tight #nav-login{padding:6px;min-width:36px}
 @media(max-width:620px){.mk.logo .logo-img{height:38px;max-width:96px}.brand .mk.logo,.mk.logo{height:38px}}
 
@@ -562,3 +561,13 @@ button.team{width:100%;font:inherit;color:inherit;cursor:pointer;border:1px soli
   body.cv-print .cv-cover,body.cv-print .cv-when,body.cv-print .cv-side{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.cv-print .cv-grid{grid-template-columns:minmax(0,1fr) 240px}
 }
+
+/* ---------- header simetris: logo | menu (tepat di tengah, jarak merata) | tombol ---------- */
+.nav .wrap{display:grid;grid-template-columns:var(--side,auto) minmax(0,1fr) var(--side,auto);align-items:center;column-gap:24px}
+.nav .brand{grid-column:1;justify-self:start}
+.nav .menu{grid-column:2;width:100%;justify-content:space-evenly}
+.nav .nav-r{grid-column:3;justify-self:end}
+.nav.compact .wrap{grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px}
+@media(max-width:1180px){.nav .wrap{grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px}}
+@media(max-width:620px){.nav .wrap{column-gap:8px}}
+
