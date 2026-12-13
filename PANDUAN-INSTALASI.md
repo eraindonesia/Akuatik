@@ -108,9 +108,17 @@ Selama Client ID belum diisi, hanya **akses darurat** yang bisa masuk — itu no
 - Isi dulu: **Settings → Identity / Contact / Organization Profile**, lalu **Locations**, **Species**, **Team**, **Partners**.
 - Foto: unggah lewat tombol *Unggah* pada formulir konten (berkas awalnya **internal**, otomatis menjadi publik saat kontennya diterbitkan), atau tempel URL gambar. Video: gunakan tautan YouTube / Google Drive.
 
-### Struktur organisasi & tagline
-- **CMS → Org Structure** (khusus Admin): tiap kotak bagan berisi *Division / Unit*, *Level* (1 Pimpinan · 2 Koordinator · 3 Divisi · 4 Staf), *Person name*, *Position (Jabatan)*, *Display order*, dan **foto** (tombol *Unggah*). Foto otomatis menjadi publik saat kotak diterbitkan. Tanpa foto, tampil inisial. Hasilnya di **About → Organizational Structure**.
-- Memakai struktur teks lama? Buka **Org Structure** → tombol **Impor dari teks lama** (hanya muncul saat kosong) → lengkapi nama, jabatan, dan foto.
+### Struktur organisasi (bagan) & tagline
+- **CMS → Org Structure** (khusus Admin). Tiap kotak bagan berisi:
+  - **Box title / Position** — jabatan (mis. *Executive Director*).
+  - **Category (box color)** — *Management and support* (ungu muda), *Operations* (hijau muda), *Advisor / other* (krem).
+  - **Reports to** — atasan langsung (pilih dari daftar berjenjang; kotak paling atas dikosongkan). Kotak itu sendiri dan bawahannya tidak dapat dipilih, sehingga bagan tidak mungkin berputar.
+  - **Line type to parent** — *Command + coordination* (garis komando solid ke bawah + garis koordinasi putus-putus ke atas), *Coordination only (parent → unit)* (putus-putus ke bawah, seperti Advisor → President Director), atau *Coordination only (unit → parent)*.
+  - **Order among siblings** — urutan kiri → kanan di antara kotak yang satu atasan.
+  - Opsional: **Person name**, **Division / unit label**, dan **foto** (tombol *Unggah*). Tanpa foto, kotak bernama menampilkan inisial.
+- Tombol di halaman Org Structure: **Pratinjau bagan** (termasuk kotak yang belum terbit), **Muat template bagan** (10 kotak sesuai model: Advisor → President Director → Secretary / Executive Director / General Treasurer beserta manajernya — *mengganti* struktur yang ada, dengan konfirmasi), dan ikon **＋** di tiap baris untuk menambah bawahan langsung.
+- Hasilnya tampil di **About → Organizational Structure**: kotak berwarna, garis komando (solid) dan koordinasi (putus-putus) berpanah, serta legenda. Di ponsel bagan berubah menjadi daftar bertingkat agar mudah dibaca.
+- Kolom baru (`parentId`, `kind`, `relation`) ditambahkan otomatis ke sheet `Structure` — tidak perlu setup ulang. Struktur lama yang belum punya atasan tetap ditampilkan berjenjang berdasarkan level; muat template atau isi kolom *Reports to* untuk bagan lengkap.
 - **Tagline (sublogo)** tampil di bawah nama situs di header, footer, dan halaman login. Ubah di **Settings → Identity → Tagline**; kosongkan untuk menyembunyikan.
 
 ### Alur konten

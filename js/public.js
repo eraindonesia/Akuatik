@@ -79,13 +79,94 @@ function Listing(host, o) {
   return { run, reset, st };
 }
 
-/* ---------- kotak bagan struktur organisasi ---------- */
-const orgLevel = r => Number(String(r.level || '3').charAt(0)) || 3;
-const orgInitials = r => { const t = String(r.name || r.unit || '?').replace(/^(dr|prof|ir|drs|dra)\.?\s+/i, '').trim().split(/\s+/); return ((t[0] || '?').charAt(0) + (t[1] || '').charAt(0)).toUpperCase(); };
-function orgBox(r) {
-  const lead = orgLevel(r) === 1;
-  return `<div class="org-b ${lead ? 'lead' : ''}"><div class="org-ph">${validUrl(r.photoUrl) ? img(r.photoUrl, r.name || r.unit, r.id, 'wave') : `<span class="org-in">${esc(orgInitials(r))}</span>`}</div>${r.unit ? `<small class="org-u">${esc(r.unit)}</small>` : ''}${r.name ? `<b>${esc(r.name)}</b>` : ''}${r.position ? `<span class="org-p">${esc(r.position)}</span>` : ''}</div>`;
-}
+/* ---------- bagan struktur organisasi (pohon + garis komando / koordinasi) ---------- */
+const OrgChart = {
+  REL: { 'Command + coordination': 'cmd', 'Coordination only (parent → unit)': 'down', 'Coordination only (unit → parent)': 'up' },
+  kind(k) { return /^operations/i.test(k || '') ? 'op' : /^advisor/i.test(k || '') ? 'ad' : 'mg'; },
+  rel(r) { return this.REL[r] || 'cmd'; },
+  initials(r) { const t = String(r.name || r.position || '?').replace(/^(dr|prof|ir|drs|dra)\.?\s+/i, '').trim().split(/\s+/); return ((t[0] || '?').charAt(0) + (t[1] || '').charAt(0)).toUpperCase(); },
+  box(r) {
+    const ph = validUrl(r.photoUrl) ? `<div class="oc-ph">${img(r.photoUrl, r.name || r.position, r.id, 'wave')}</div>` : (r.name ? `<div class="oc-ph oc-in">${esc(this.initials(r))}</div>` : '');
+    return `<div class="oc-n ${this.kind(r.kind)}" data-id="${esc(r.id)}" data-p="${esc(r.parentId || '')}" data-rel="${this.rel(r.relation)}">${ph}<div class="oc-tx"><div class="oc-t1">${esc(r.position || r.unit || '—')}</div>${r.name ? `<div class="oc-t2">${esc(r.name)}</div>` : ''}${r.unit && r.position ? `<div class="oc-t3">${esc(r.unit)}</div>` : ''}</div></div>`;
+  },
+  /** pohon dari baris data. Tanpa parentId sama sekali → turunkan dari "level" (data lama). */
+  build(rows) {
+    const byId = {}, sortKids = a => a.sort((x, y) => (Number(x.r.order) || 999) - (Number(y.r.order) || 999)), roots = [];
+    rows.forEach(r => { byId[r.id] = { r: r, kids: [] }; });
+    if (rows.some(r => r.parentId)) rows.forEach(r => { const n = byId[r.id], p = r.parentId && byId[r.parentId]; if (p && p !== n) p.kids.push(n); else roots.push(n); });
+    else { const st = []; rows.slice().sort((x, y) => (Number(x.order) || 999) - (Number(y.order) || 999)).forEach(r => { const lv = Number(String(r.level || '3').charAt(0)) || 3, n = byId[r.id]; while (st.length && st[st.length - 1].lv >= lv) st.pop(); if (st.length) st[st.length - 1].n.kids.push(n); else roots.push(n); st.push({ lv: lv, n: n }); }); }
+    Object.keys(byId).forEach(k => sortKids(byId[k].kids)); return sortKids(roots);
+  },
+  node(n, seen) {
+    if (seen[n.r.id]) return ''; seen[n.r.id] = 1;
+    const kids = n.kids.map(k => this.node(k, seen)).join('');
+    const mt = Math.max(62, 30 + n.kids.length * 10);                       // banyak bawahan → baris lebih renggang agar belokan garis lega
+    return `<div class="oc-b">${this.box(n.r)}${kids ? `<div class="oc-c" style="margin-top:${mt}px">${kids}</div>` : ''}</div>`;
+  },
+  legend(rows) {
+    const used = {}; rows.forEach(r => { used[this.kind(r.kind)] = 1; });
+    const ln = d => `<svg width="38" height="10" aria-hidden="true"><path d="M1 5H30" class="${d ? 'oc-ld' : 'oc-ls'}"/><path d="M29 1.5L36 5L29 8.5z" class="${d ? 'oc-mk-d' : 'oc-mk-s'}"/></svg>`;
+    return `<div class="oc-leg"><div>${[['Command line', 0], ['Coordination line', 1]].map(x => `<span>${ln(x[1])} ${x[0]}</span>`).join('')}</div><div>${[['mg', 'Management and support'], ['op', 'Operations'], ['ad', 'Advisor / other']].filter(x => used[x[0]]).map(x => `<span><i class="oc-sw ${x[0]}"></i> ${x[1]}</span>`).join('')}</div></div>`;
+  },
+  html(rows) {
+    const roots = this.build(rows), seen = {};
+    return `<div class="oc-wrap"><div class="oc"><div class="oc-roots">${roots.map(n => this.node(n, seen)).join('')}</div><svg class="oc-svg" aria-hidden="true"></svg></div></div>${this.legend(rows)}`;
+  },
+  /** geometri murni: kotak induk P dan anak-anak → daftar jalur SVG. Anak di dalam bentang induk → garis lurus; di luar → siku berjenjang. */
+  paths(P, kids) {
+    // Anak di dalam bentang induk → garis lurus. Di luar → siku. Tiap anak = satu "lajur" berisi garis komando (luar) + koordinasi (dalam).
+    // Lajur terluar memakai titik induk terluar dan belokan tertinggi, sehingga lajur-lajur bersarang tanpa saling menyilang.
+    const out = [], pcx = (P.l + P.r) / 2, half = (P.r - P.l) / 2;
+    // klasifikasi berulang: anak hanya lurus bila garisnya muat di zona tengah, di antara titik sambung lajur kiri & kanan
+    let mid = kids.filter(k => Math.abs(k.cx - pcx) <= half - 14), L = [], Rg = [], lane = 30, pair = 14, n = 1;
+    for (let it = 0; it < kids.length + 2; it++) {
+      L = kids.filter(k => mid.indexOf(k) < 0 && k.cx <= pcx); Rg = kids.filter(k => mid.indexOf(k) < 0 && k.cx > pcx);
+      n = Math.max(L.length, Rg.length, 1); lane = Math.min(30, Math.max(10, (half - 40) / n)); pair = Math.min(14, lane * .5);
+      const zl = L.length ? P.l + 16 + lane * (L.length - 1) + pair + 10 : P.l + 4, zr = Rg.length ? P.r - 16 - lane * (Rg.length - 1) - pair - 10 : P.r - 4;
+      const keep = mid.filter(k => k.cx - 8 > zl && k.cx + 8 < zr);
+      if (keep.length === mid.length) break; mid = keep;
+    }
+    L.sort((a, b) => a.cx - b.cx); Rg.sort((a, b) => b.cx - a.cx);
+    const kt = Math.min.apply(null, kids.map(k => k.t));
+    const top = P.b + 12, bot = kt - 12, step = Math.min(14, Math.max(4, (bot - top) / Math.max(1, 2 * n - 1))), pos = {};
+    L.forEach((k, j) => { pos[k.id] = [1, j]; }); Rg.forEach((k, j) => { pos[k.id] = [-1, j]; });
+    kids.forEach(k => {
+      const both = k.rel === 'cmd', p = pos[k.id];
+      if (!p) {
+        const sx = both ? k.cx - 8 : k.cx, dx = both ? k.cx + 8 : k.cx;
+        if (both) out.push({ solid: true, d: `M${sx} ${P.b}V${k.t}` });
+        out.push({ solid: false, d: k.rel === 'down' ? `M${dx} ${P.b}V${k.t}` : `M${dx} ${k.t}V${P.b}` });
+        return;
+      }
+      const dir = p[0], j = p[1], edge = dir > 0 ? P.l + 16 : P.r - 16;      // dir: +1 = sisi kiri (masuk ke kanan), -1 = sisi kanan
+      const psx = edge + dir * lane * j, pdx = both ? psx + dir * pair : psx;
+      const csx = both ? k.cx - dir * 8 : k.cx, cdx = both ? k.cx + dir * 8 : k.cx;
+      const rev = both && (k.cx - psx) * dir > 0;                          // anak berada di antara titik sambung dan pusat induk → tukar urutan belokan
+      const ys = top + step * (2 * j + (rev ? 1 : 0)), yd = both ? top + step * (2 * j + (rev ? 0 : 1)) : ys;
+      if (both) out.push({ solid: true, d: `M${psx} ${P.b}V${ys}H${csx}V${k.t}` });
+      out.push({ solid: false, d: k.rel === 'down' ? `M${pdx} ${P.b}V${yd}H${cdx}V${k.t}` : `M${cdx} ${k.t}V${yd}H${pdx}V${P.b}` });
+    });
+    return out;
+  },
+  draw(host) {
+    const oc = host.querySelector('.oc'), svg = oc && oc.querySelector('.oc-svg'); if (!svg) return;
+    if ((window.innerWidth || 1024) <= 768) { svg.innerHTML = ''; return; }       // ponsel: daftar bersarang, tanpa garis
+    const R = oc.getBoundingClientRect(), els = Array.from(oc.querySelectorAll('.oc-n')), by = {}, kids = {};
+    els.forEach(e => { const r = e.getBoundingClientRect(); by[e.dataset.id] = { id: e.dataset.id, l: r.left - R.left, r: r.right - R.left, t: r.top - R.top, b: r.bottom - R.top, cx: (r.left + r.right) / 2 - R.left, rel: e.dataset.rel, p: e.dataset.p }; });
+    Object.keys(by).forEach(id => { const n = by[id]; if (n.p && by[n.p]) (kids[n.p] = kids[n.p] || []).push(n); });
+    let d = '<defs><marker id="oc-as" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="oc-mk-s"/></marker><marker id="oc-ad" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="oc-mk-d"/></marker></defs>';
+    Object.keys(kids).forEach(pid => this.paths(by[pid], kids[pid]).forEach(p => { d += `<path d="${p.d}" class="${p.solid ? 'oc-ls' : 'oc-ld'}" marker-end="url(#${p.solid ? 'oc-as' : 'oc-ad'})"/>`; }));
+    svg.setAttribute('width', oc.scrollWidth); svg.setAttribute('height', oc.scrollHeight); svg.innerHTML = d;
+  },
+  mount(host, rows) {
+    host.innerHTML = this.html(rows);
+    const draw = () => OrgChart.draw(host), again = debounce(draw, 120);
+    draw(); requestAnimationFrame(draw); setTimeout(draw, 350);
+    Array.from(host.querySelectorAll('img')).forEach(i => i.addEventListener('load', draw));
+    window.addEventListener('resize', again); Router.cleanup(() => window.removeEventListener('resize', again));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  }
+};
 
 /* ---------- Beranda ---------- */
 Pages.home = function () {
@@ -141,9 +222,8 @@ Pages.about = async function (p, q, T) {
     host.innerHTML = `<div class="grid g3">${lines(org.objectives).map((l, i) => { const [t, d] = l.split('|'); return `<div class="card pad"><div class="stat" style="padding:0;border:0;margin-bottom:12px"><div class="ico">${icon(['book', 'db', 'leaf', 'users', 'handshake', 'shield'][i % 6], 's24')}</div></div><h3>${esc(t)}</h3><p class="muted" style="margin:0">${esc(d || '')}</p></div>`; }).join('')}</div>`;
   } else if (sub === 'structure') {
     host.innerHTML = Views.lines(5);
-    const legacy = () => { const lv = {}; lines(org.structure).forEach(l => { const [n, name, role] = l.split('|'); (lv[n] = lv[n] || []).push({ unit: name, position: role, level: n + ' —' }); }); return lv; };
-    const chart = lv => Object.keys(lv).length ? '<div class="org">' + Object.keys(lv).sort().map((k, i) => `<div class="org-r ${i === 0 ? 'top' : ''}">${lv[k].map(orgBox).join('')}</div>`).join('') + '</div>' : Views.empty('Struktur organisasi belum diisi', 'Admin dapat mengisinya di CMS → Org Structure.', '', 'users');
-    try { await API.swr('pub.list', { entity: 'structure', size: 60 }, d => { if (!T.ok()) return; const lv = {}; d.rows.forEach(r => { (lv[orgLevel(r)] = lv[orgLevel(r)] || []).push(r); }); host.innerHTML = chart(d.rows.length ? lv : legacy()); }); } catch (e) { pageErr(host, e); }
+    const legacy = () => lines(org.structure).map((l, i) => { const p = l.split('|'); return { id: 'L' + i, position: p[1] || '', unit: p[2] || '', level: (p[0] || '3') + ' —', order: i + 1, kind: OrgChart.kind('') === 'mg' ? 'Management and support' : '' }; });
+    try { await API.swr('pub.list', { entity: 'structure', size: 100 }, d => { if (!T.ok()) return; const rows = d.rows.length ? d.rows : legacy(); if (!rows.length) { host.innerHTML = Views.empty('Struktur organisasi belum diisi', 'Admin dapat mengisinya di CMS → Org Structure.', '', 'users'); return; } OrgChart.mount(host, rows); }); } catch (e) { pageErr(host, e); }
   } else if (sub === 'team' || sub === 'partners') {
     host.innerHTML = Views.loading(8, 'g4');
     try {

@@ -444,3 +444,45 @@ button,a,.chip,.opt,.qa{touch-action:manipulation}
 .org-b b{display:block;font-size:15px;line-height:20px}
 .org-b .org-p{display:block;font-size:13px;color:var(--muted);margin-top:2px}.org-b.lead .org-p{color:#BFD3E6}
 @media(max-width:768px){.org-b{min-width:0;width:100%;max-width:none}.org-r{width:100%}}
+
+/* =====================================================================
+   BAGAN STRUKTUR ORGANISASI (pohon + garis komando / koordinasi)
+   ===================================================================== */
+.oc-wrap{overflow-x:auto;padding:12px 4px 18px;-webkit-overflow-scrolling:touch}
+.oc{position:relative;display:inline-block;min-width:100%}
+.oc-roots{display:flex;justify-content:center;align-items:flex-start;gap:48px;position:relative;z-index:1}
+.oc-b{display:flex;flex-direction:column;align-items:center}
+.oc-c{display:flex;justify-content:center;align-items:flex-start;gap:26px;margin-top:62px}
+.oc-n{--bg:#EEEBFA;--bd:#C9C2EE;--tx:#3B2E8F;position:relative;z-index:1;width:184px;min-height:46px;padding:11px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);color:var(--tx);text-align:center;box-shadow:0 1px 2px rgba(11,45,77,.06);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.oc-n.op{--bg:#E3F4EE;--bd:#A8D8C6;--tx:#1F5E48}
+.oc-n.ad{--bg:#F1EEE7;--bd:#D9D2C3;--tx:#3D3A33}
+[data-theme=dark] .oc-n{--bg:#262148;--bd:#4C4496;--tx:#D9D3FF}
+[data-theme=dark] .oc-n.op{--bg:#12352B;--bd:#2F7A61;--tx:#BDEBDC}
+[data-theme=dark] .oc-n.ad{--bg:#302C24;--bd:#5E5747;--tx:#E9E3D6}
+.oc-t1{font:600 14.5px/19px var(--f-sans);color:var(--tx)}
+.oc-t2{font:500 12.5px/17px var(--f-sans);color:var(--tx);opacity:.82;margin-top:3px}
+.oc-t3{font:600 9.5px/13px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--tx);opacity:.65;margin-top:4px}
+.oc-ph{width:54px;height:54px;border-radius:50%;overflow:hidden;margin-bottom:8px;border:2px solid #fff;box-shadow:0 2px 8px rgba(11,45,77,.18);background:#fff;flex:none}
+.oc-ph img,.oc-ph .art{width:100%;height:100%;object-fit:cover}
+.oc-ph.oc-in{display:grid;place-items:center;font:700 17px var(--f-serif);color:var(--tx);background:rgba(255,255,255,.65)}
+.oc-svg{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
+.oc-ls{stroke:#4B5563;stroke-width:1.4;fill:none}.oc-mk-s{fill:#4B5563}
+.oc-ld{stroke:#AEB6C0;stroke-width:1.3;stroke-dasharray:5 4;fill:none}.oc-mk-d{fill:#AEB6C0}
+[data-theme=dark] .oc-ls{stroke:#B8C4D2}[data-theme=dark] .oc-mk-s{fill:#B8C4D2}
+[data-theme=dark] .oc-ld{stroke:#6B7C8F}[data-theme=dark] .oc-mk-d{fill:#6B7C8F}
+.oc-leg{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 34px;margin-top:22px;padding:14px 18px;border:1px solid var(--border);border-radius:12px;background:var(--card);font-size:13px;color:var(--muted)}
+.oc-leg>div{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}.oc-leg span{display:inline-flex;align-items:center;gap:8px}
+.oc-sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #C9C2EE;background:#EEEBFA}
+.oc-sw.op{border-color:#A8D8C6;background:#E3F4EE}.oc-sw.ad{border-color:#D9D2C3;background:#F1EEE7}
+[data-theme=dark] .oc-sw{background:#262148;border-color:#4C4496}[data-theme=dark] .oc-sw.op{background:#12352B;border-color:#2F7A61}[data-theme=dark] .oc-sw.ad{background:#302C24;border-color:#5E5747}
+/* ponsel: bagan menjadi daftar bertingkat (garis vertikal di kiri) */
+@media(max-width:768px){
+  .oc-wrap{overflow:visible;padding:4px 0}.oc{display:block}
+  .oc-roots{flex-direction:column;align-items:stretch;gap:12px}
+  .oc-b{align-items:stretch}
+  .oc-c{flex-direction:column;align-items:stretch;gap:10px;margin:10px 0 0 14px!important;padding-left:14px;border-left:2px solid var(--border)}
+  .oc-n{width:auto;flex-direction:row;justify-content:flex-start;text-align:left;gap:12px;padding:10px 12px}
+  .oc-ph{width:42px;height:42px;margin:0}
+  .oc-tx{min-width:0}
+  .oc-leg{justify-content:flex-start}.oc-leg>div:first-child{display:none}
+}
