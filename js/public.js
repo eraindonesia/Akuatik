@@ -165,6 +165,99 @@ const OrgChart = {
     Array.from(host.querySelectorAll('img')).forEach(i => i.addEventListener('load', draw));
     window.addEventListener('resize', again); Router.cleanup(() => window.removeEventListener('resize', again));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    CV.bind(host, rows);
+  }
+};
+
+/* ---------- CV anggota (klik nama di struktur organisasi / kartu tim) ---------- */
+const CV = {
+  _list: null,
+  /** nama dinormalkan: tanpa gelar depan (Dr., Prof., Ir.) & gelar belakang setelah koma, huruf kecil */
+  key(n) { return String(n || '').split(',')[0].replace(/\b(dr|prof|ir|drs|dra|h|hj)\.?\s+/gi, ' ').toLowerCase().replace(/[^a-zÀ-ɏ]+/g, ' ').trim(); },
+  async team() {
+    if (this._list) return this._list;
+    const d = await API.pub('pub.list', { entity: 'team', size: 60 });
+    return (this._list = d.rows || []);
+  },
+  async findId(r) {
+    if (r.teamId) return r.teamId;
+    if (!r.name) return '';
+    const k = this.key(r.name); if (!k) return '';
+    const t = await this.team();
+    const hit = t.filter(x => this.key(x.name) === k)[0];
+    return hit ? hit.id : '';
+  },
+  rows(s) { return lines(s).map(l => { const p = l.split('|').map(x => x.trim()); return p.length >= 3 ? { w: p[0], t: p[1], o: p.slice(2).join(' · ') } : p.length === 2 ? { w: p[0], t: p[1], o: '' } : { w: '', t: p[0], o: '' }; }); },
+  timeline(s) { return `<ol class="cv-tl">${this.rows(s).map(x => `<li><span class="cv-dot" aria-hidden="true"></span>${x.w ? `<div class="cv-when">${esc(x.w)}</div>` : ''}<div class="cv-what">${esc(x.t)}</div>${x.o ? `<div class="cv-where">${esc(x.o)}</div>` : ''}</li>`).join('')}</ol>`; },
+  sec(ic, title, body) { return body ? `<section class="cv-sec"><h3>${icon(ic, 's16')}${esc(title)}</h3>${body}</section>` : ''; },
+  contacts(x) {
+    const out = [], em = String(x.email || '').trim(), ph = String(x.phone || '').trim(), oc = String(x.orcid || '').trim();
+    const a = (href, ic, label, ext) => `<a class="cv-ct" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${icon(ic, 's16')}<span>${esc(label)}</span></a>`;
+    if (/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(em)) out.push(a('mailto:' + em, 'mail', em));
+    if (/^[0-9+()\-.\s]{6,25}$/.test(ph)) out.push(a('tel:' + ph.replace(/[^\d+]/g, ''), 'phone', ph));
+    if (/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(oc)) out.push(a('https://orcid.org/' + oc, 'award', 'ORCID ' + oc, 1)); else if (validUrl(oc)) out.push(a(oc, 'award', 'ORCID', 1));
+    if (validUrl(x.linkedin)) out.push(a(x.linkedin, 'user', 'LinkedIn', 1));
+    if (validUrl(x.scholar)) out.push(a(x.scholar, 'book', 'Scholar / ResearchGate', 1));
+    if (validUrl(x.website)) out.push(a(x.website, 'globe', 'Website', 1));
+    return out.join('');
+  },
+  /** s = kotak struktur (boleh null), x = data Team lengkap (boleh null) */
+  html(s, x) {
+    const p = Object.assign({}, s || {}, x || {}), name = p.name || (s && s.position) || '—';
+    const pos = (s && s.position) || p.position || '', unit = (s && s.unit) || '', kind = s ? OrgChart.kind(s.kind) : 'mg';
+    const ph = validUrl(p.photoUrl) ? img(p.photoUrl, name, p.id, 'wave') : `<span class="cv-in">${esc(OrgChart.initials({ name: name }))}</span>`;
+    const meta = [unit, p.affiliation].filter(Boolean).map(esc).join(' · ');
+    const chips = [x && x.role ? `<span class="badge ${x.role === 'Admin' ? 'b-navy' : ''}">${esc(x.role)}</span>` : '', p.period ? `<span class="badge">${icon('cal', 's16')} ${esc(p.period)}</span>` : ''].join('');
+    const exp = String(p.expertise || '').split(',').map(t => t.trim()).filter(Boolean);
+    const ct = x ? this.contacts(x) : '';
+    const body = x ? [
+      this.sec('user', 'Profil', p.bio ? `<div class="prose cv-bio">${md(p.bio)}</div>` : ''),
+      this.sec('flask', 'Pengalaman', lines(p.experience).length ? this.timeline(p.experience) : ''),
+      this.sec('book', 'Pendidikan', lines(p.education).length ? this.timeline(p.education) : ''),
+      this.sec('file', 'Publikasi Pilihan', lines(p.cvPublications).length ? `<ol class="cv-pub">${lines(p.cvPublications).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : ''),
+      this.sec('award', 'Penghargaan & Sertifikasi', lines(p.awards).length ? this.timeline(p.awards) : '')
+    ].join('') : '';
+    const side = [
+      exp.length ? `<section class="cv-sec"><h3>${icon('tag', 's16')}Keahlian</h3><div class="cv-chips">${exp.map(t => `<span>${esc(t)}</span>`).join('')}</div></section>` : '',
+      ct ? `<section class="cv-sec"><h3>${icon('send', 's16')}Kontak</h3><div class="cv-cts">${ct}</div></section>` : '',
+      x && validUrl(x.cvUrl) ? `<a class="btn btn-p cv-dl" href="${esc(x.cvUrl)}" target="_blank" rel="noopener noreferrer">${icon('download', 's16')} Unduh CV (PDF)</a>` : ''
+    ].join('');
+    const empty = !body && !side;
+    return `<article class="cv cv-${kind}">
+      <header class="cv-hero"><div class="cv-cover" aria-hidden="true"></div>
+        <div class="cv-id"><div class="cv-ph">${ph}</div><div class="cv-nm">${pos ? `<div class="cv-pos">${esc(pos)}</div>` : ''}<h2>${esc(name)}</h2>${meta ? `<div class="cv-meta">${meta}</div>` : ''}${chips ? `<div class="cv-badges">${chips}</div>` : ''}</div></div>
+      </header>
+      ${empty ? `<div class="cv-empty">${icon('info')}<div><b>CV lengkap belum tersedia.</b><div class="sm muted">Profil rinci orang ini belum diisi oleh admin.</div></div></div>` : `<div class="cv-grid${side ? '' : ' one'}">${body ? `<div class="cv-main">${body}</div>` : ''}${side ? `<aside class="cv-side">${side}</aside>` : ''}</div>`}
+    </article>`;
+  },
+  async open(src, isTeam) {
+    const m = Modal.open({ size: 'lg cv-modal', title: 'Curriculum Vitae', body: `<div class="cv-load">${Views.lines(6)}</div>`,
+      footer: `<button type="button" class="btn btn-o" data-cvp>${icon('download', 's16')} Cetak / Simpan PDF</button>` });
+    m.el.querySelector('[data-cvp]').onclick = () => {
+      document.body.classList.add('cv-print');
+      const off = () => { document.body.classList.remove('cv-print'); window.removeEventListener('afterprint', off); };
+      window.addEventListener('afterprint', off); window.print(); setTimeout(off, 1500);
+    };
+    let x = null;
+    try { const id = isTeam ? src.id : await this.findId(src); if (id) x = (await API.pub('pub.get', { entity: 'team', id: id })).row; } catch (e) { x = isTeam ? src : null; }
+    if (!document.body.contains(m.el)) return;
+    m.el.querySelector('.modal-b').innerHTML = this.html(isTeam ? null : src, x);
+  },
+  /** pasang klik + keyboard pada kotak bagan yang berisi nama orang */
+  bind(host, rows) {
+    const by = {}; rows.forEach(r => { by[r.id] = r; });
+    $$('.oc-n', host).forEach(el => {
+      const r = by[el.dataset.id]; if (!r || !(r.name || r.teamId)) return;
+      el.classList.add('oc-cl'); el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Lihat CV ' + (r.name || r.position || '')); el.title = 'Lihat CV';
+    });
+    host._cvBy = by; if (host._cvGo) return;                                // bagan bisa dipasang ulang (data cache → data baru): pendengar cukup sekali
+    const go = host._cvGo = e => {
+      const el = e.target.closest('.oc-cl'); if (!el || !host.contains(el)) return;
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+      const r = host._cvBy[el.dataset.id]; if (!r) return;
+      e.preventDefault(); this.open(r);
+    };
+    host.addEventListener('click', go); host.addEventListener('keydown', go);
   }
 };
 
@@ -231,8 +324,8 @@ Pages.about = async function (p, q, T) {
         if (!T.ok()) return;
         if (sub === 'team') {
           host.innerHTML = `<div class="row" style="margin-bottom:24px" id="tf">${['All'].concat(OPTS().teamRole).map((r, i) => `<button class="chip ${i ? '' : 'on'}" data-r="${i ? r : ''}">${r}</button>`).join('')}</div><div class="grid g4" id="tg"></div>`;
-          const draw = r => { $('#tg').innerHTML = d.rows.filter(x => !r || x.role === r).map(x => `<div class="card pad team"><div class="ph">${img(x.photoUrl, x.name, x.id, 'wave')}</div><h3 style="font-size:17px;margin-bottom:2px">${esc(x.name)}</h3><div class="muted sm">${esc(x.position)}</div><div style="margin-top:10px"><span class="badge ${x.role === 'Admin' ? 'b-navy' : ''}">${esc(x.role || 'Member')}</span></div><div class="xs muted mono" style="margin-top:8px">${esc(x.period || '')}</div></div>`).join('') || Views.empty('Belum ada anggota tim'); };
-          draw(''); $('#tf').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; $$('#tf .chip').forEach(c => c.classList.toggle('on', c === b)); draw(b.dataset.r); };
+          const draw = r => { $('#tg').innerHTML = d.rows.filter(x => !r || x.role === r).map(x => `<button type="button" class="card pad team hov" data-tid="${esc(x.id)}" aria-label="Lihat CV ${esc(x.name)}"><div class="ph">${img(x.photoUrl, x.name, x.id, 'wave')}</div><h3 style="font-size:17px;margin-bottom:2px">${esc(x.name)}</h3><div class="muted sm">${esc(x.position)}</div><div style="margin-top:10px"><span class="badge ${x.role === 'Admin' ? 'b-navy' : ''}">${esc(x.role || 'Member')}</span></div><div class="xs muted mono" style="margin-top:8px">${esc(x.period || '')}</div><div class="cv-hint">${icon('user', 's16')} Lihat CV</div></button>`).join('') || Views.empty('Belum ada anggota tim'); };
+          draw(''); $('#tf').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; $$('#tf .chip').forEach(c => c.classList.toggle('on', c === b)); draw(b.dataset.r); }; $('#tg').onclick = e => { const b = e.target.closest('[data-tid]'); if (!b) return; const x = d.rows.filter(r => r.id === b.dataset.tid)[0]; if (x) CV.open(x, true); };
         } else {
           host.innerHTML = `<div class="row" style="margin-bottom:24px" id="pf">${['All'].concat(OPTS().partnerType).map((r, i) => `<button class="chip ${i ? '' : 'on'}" data-r="${i ? r : ''}">${r}</button>`).join('')}</div><div class="grid g4" id="pg"></div>`;
           const draw = r => { $('#pg').innerHTML = d.rows.filter(x => !r || x.partnerType === r).map(x => `<button class="card hov" data-pid="${esc(x.id)}" style="text-align:left;cursor:pointer;font:inherit;color:inherit;border:1px solid var(--border)"><div class="logo-box">${x.logoUrl ? img(x.logoUrl, x.name, x.id) : `<span>${esc(x.name)}</span>`}</div><div class="card-b" style="border-top:1px solid var(--border)"><span class="badge">${esc(x.partnerType)}</span></div></button>`).join('') || Views.empty('Belum ada mitra'); };
