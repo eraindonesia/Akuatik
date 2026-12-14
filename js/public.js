@@ -85,9 +85,9 @@ const OrgChart = {
   kind(k) { return /^operations/i.test(k || '') ? 'op' : /^advisor/i.test(k || '') ? 'ad' : 'mg'; },
   rel(r) { return this.REL[r] || 'cmd'; },
   initials(r) { const t = String(r.name || r.position || '?').replace(/^(dr|prof|ir|drs|dra)\.?\s+/i, '').trim().split(/\s+/); return ((t[0] || '?').charAt(0) + (t[1] || '').charAt(0)).toUpperCase(); },
-  box(r) {
+  box(r, cnt) {
     const ph = validUrl(r.photoUrl) ? `<div class="oc-ph">${img(r.photoUrl, r.name || r.position, r.id, 'wave')}</div>` : (r.name ? `<div class="oc-ph oc-in">${esc(this.initials(r))}</div>` : '');
-    return `<div class="oc-n ${this.kind(r.kind)}" data-id="${esc(r.id)}" data-p="${esc(r.parentId || '')}" data-rel="${this.rel(r.relation)}">${ph}<div class="oc-tx"><div class="oc-t1">${esc(r.position || r.unit || '—')}</div>${r.name ? `<div class="oc-t2">${esc(r.name)}</div>` : ''}${r.unit && r.position ? `<div class="oc-t3">${esc(r.unit)}</div>` : ''}</div></div>`;
+    return `<div class="oc-n ${this.kind(r.kind)}" data-id="${esc(r.id)}" data-p="${esc(r.parentId || '')}" data-rel="${this.rel(r.relation)}"${cnt ? ` data-grp="${cnt}"` : ''}>${ph}<div class="oc-tx"><div class="oc-t1">${esc(r.position || r.unit || '—')}</div>${r.name ? `<div class="oc-t2">${esc(r.name)}</div>` : ''}${r.unit && r.position ? `<div class="oc-t3">${esc(r.unit)}</div>` : ''}${cnt ? `<div class="oc-cnt">${icon('users', 's16')}${cnt} anggota</div>` : ''}</div></div>`;
   },
   /** pohon dari baris data. Tanpa parentId sama sekali → turunkan dari "level" (data lama). */
   build(rows) {
@@ -105,9 +105,16 @@ const OrgChart = {
     if (mx < 2 || sz.filter(v => v === mx).length !== 1) return;                 // hanya cabang yang benar-benar besar (≥2 turunan)
     const big = kids.splice(sz.indexOf(mx), 1)[0]; kids.splice((kids.length) / 2, 0, big);
   },
-  node(n, seen) {
-    if (seen[n.r.id]) return ''; seen[n.r.id] = 1;
-    const kids = n.kids.map(k => this.node(k, seen)).join('');
+  /** level manager (kedalaman ≥3 dari pimpinan): bawahan tidak digambar di bagan, tetapi disimpan sebagai anggota divisi (dibuka lewat klik). */
+  DIV_DEPTH: 3,
+  node(n, seen, dep) {
+    if (seen[n.r.id]) return ''; seen[n.r.id] = 1; dep = dep || 1;
+    if (dep >= this.DIV_DEPTH && n.kids.length) {
+      const mem = [], walk = k => { if (seen[k.r.id]) return; seen[k.r.id] = 1; mem.push(k.r); k.kids.forEach(walk); };
+      n.kids.forEach(walk); this._grp[n.r.id] = mem;
+      return `<div class="oc-b">${this.box(n.r, mem.length)}</div>`;
+    }
+    const kids = n.kids.map(k => this.node(k, seen, dep + 1)).join('');
     const mt = Math.max(62, 30 + n.kids.length * 10);                       // banyak bawahan → baris lebih renggang agar belokan garis lega
     return `<div class="oc-b">${this.box(n.r)}${kids ? `<div class="oc-c" style="margin-top:${mt}px">${kids}</div>` : ''}</div>`;
   },
@@ -128,10 +135,10 @@ const OrgChart = {
     return { tops: tops, main: main, link: link };
   },
   html(rows) {
-    const sp = this.split(this.build(rows)), seen = {};
-    const main = sp.main.map(n => this.node(n, seen)).join('');
+    const sp = this.split(this.build(rows)), seen = {}; this._grp = {};
+    const main = sp.main.map(n => this.node(n, seen, 1)).join('');
     const body = sp.tops.length
-      ? `<div class="oc-b oc-stack"><div class="oc-top">${sp.tops.map(n => this.node(n, seen)).join('')}</div><div class="oc-c oc-main">${main}</div></div>`
+      ? `<div class="oc-b oc-stack"><div class="oc-top">${sp.tops.map(n => this.node(n, seen, 1)).join('')}</div><div class="oc-c oc-main">${main}</div></div>`
       : main;
     const svg = `<svg class="oc-svg" aria-hidden="true"></svg>`;
     return `<div class="oc-wrap"><div class="oc" data-link="${esc(Object.keys(sp.link).join(' '))}"><div class="oc-roots">${body}</div>${svg}</div></div>${this.legend(rows)}`;
@@ -204,7 +211,7 @@ const OrgChart = {
     svg.setAttribute('width', oc.scrollWidth); svg.setAttribute('height', oc.scrollHeight); svg.innerHTML = d;
   },
   mount(host, rows) {
-    host.innerHTML = this.html(rows);
+    host.innerHTML = this.html(rows); host._ocGrp = this._grp || {};
     const draw = () => OrgChart.draw(host), again = debounce(draw, 120);
     draw(); requestAnimationFrame(draw); setTimeout(draw, 350);
     Array.from(host.querySelectorAll('img')).forEach(i => i.addEventListener('load', draw));
@@ -288,19 +295,31 @@ const CV = {
     if (!document.body.contains(m.el)) return;
     m.el.querySelector('.modal-b').innerHTML = this.html(isTeam ? null : src, x);
   },
+  /** jendela divisi: kotak manager diklik → profil manager + kartu anggota; tiap kartu membuka CV */
+  division(r, mem) {
+    const all = [r].concat(mem), title = 'Divisi ' + String(r.position || r.unit || '').replace(/\s+manager$/i, '').trim();
+    const card = (x, lead) => {
+      const ph = validUrl(x.photoUrl) ? img(x.photoUrl, x.name || x.position, x.id, 'wave') : `<span class="dv-in">${esc(OrgChart.initials(x))}</span>`, cv = !!(x.name || x.teamId);
+      return `<button type="button" class="dv-card ${OrgChart.kind(x.kind)}${lead ? ' lead' : ''}" data-dv="${esc(x.id)}"${cv ? '' : ' disabled'}><span class="dv-ph">${ph}</span><span class="dv-tx"><b>${esc(x.name || x.position || '—')}</b>${x.name && x.position ? `<small>${esc(x.position)}</small>` : ''}${x.unit ? `<i>${esc(x.unit)}</i>` : ''}</span>${cv ? `<span class="dv-go">Lihat CV</span>` : ''}</button>`;
+    };
+    const body = `<div class="dv"><div class="dv-lbl">Pimpinan divisi</div>${card(r, 1)}<div class="dv-lbl">Anggota divisi <span>${mem.length}</span></div><div class="dv-grid">${mem.map(x => card(x)).join('')}</div></div>`;
+    const m = Modal.open({ size: 'lg', title: title || 'Divisi', body: body });
+    m.el.querySelectorAll('[data-dv]').forEach(b => { b.onclick = () => { const x = all.filter(y => y.id === b.dataset.dv)[0]; if (x) this.open(x); }; });
+  },
   /** pasang klik + keyboard pada kotak bagan yang berisi nama orang */
   bind(host, rows) {
     const by = {}; rows.forEach(r => { by[r.id] = r; });
     $$('.oc-n', host).forEach(el => {
-      const r = by[el.dataset.id]; if (!r || !(r.name || r.teamId)) return;
-      el.classList.add('oc-cl'); el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Lihat CV ' + (r.name || r.position || '')); el.title = 'Lihat CV';
+      const r = by[el.dataset.id], grp = !!el.dataset.grp; if (!r || !(grp || r.name || r.teamId)) return;
+      const lbl = grp ? 'Lihat divisi' : 'Lihat CV';
+      el.classList.add('oc-cl'); el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', lbl + ' ' + (grp ? (r.position || '') : (r.name || r.position || ''))); el.title = lbl;
     });
     host._cvBy = by; if (host._cvGo) return;                                // bagan bisa dipasang ulang (data cache → data baru): pendengar cukup sekali
     const go = host._cvGo = e => {
       const el = e.target.closest('.oc-cl'); if (!el || !host.contains(el)) return;
       if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
       const r = host._cvBy[el.dataset.id]; if (!r) return;
-      e.preventDefault(); this.open(r);
+      e.preventDefault(); if (el.dataset.grp) this.division(r, (host._ocGrp || {})[r.id] || []); else this.open(r);
     };
     host.addEventListener('click', go); host.addEventListener('keydown', go);
   }

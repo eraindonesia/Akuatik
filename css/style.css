@@ -495,6 +495,26 @@ button,a,.chip,.opt,.qa{touch-action:manipulation}
 .oc-n.oc-cl:hover,.oc-n.oc-cl:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px rgba(11,45,77,.16);border-color:var(--tx)}
 .oc-n.oc-cl::after{content:'CV';position:absolute;top:7px;right:8px;font:700 9px/14px var(--f-mono);letter-spacing:.06em;padding:0 5px;border-radius:5px;background:var(--tx);color:var(--bg);opacity:0;transition:opacity .18s}
 .oc-n.oc-cl:hover::after,.oc-n.oc-cl:focus-visible::after{opacity:.9}
+.oc-n[data-grp]::after{content:'DIVISI'}
+.oc-cnt{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:2px 9px;border-radius:999px;border:1px solid var(--bd);background:rgba(255,255,255,.55);font:600 11px/18px var(--f-sans);color:var(--tx)}
+.oc-cnt svg{width:13px;height:13px}
+[data-theme=dark] .oc-cnt{background:rgba(255,255,255,.06)}
+/* jendela divisi (anggota manager) */
+.dv-lbl{font:600 11px/16px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:4px 0 10px}.dv-lbl span{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--surface);color:var(--text)}
+.dv-card+.dv-lbl{margin-top:22px}
+.dv-card{--bg:#EEEBFA;--bd:#C9C2EE;--tx:#3B2E8F;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;text-align:left;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.dv-card.op{--bg:#E3F4EE;--bd:#A8D8C6;--tx:#1F5E48}.dv-card.ad{--bg:#F1EEE7;--bd:#D9D2C3;--tx:#3D3A33}
+[data-theme=dark] .dv-card{--bg:#262148;--bd:#4C4496;--tx:#D9D3FF}[data-theme=dark] .dv-card.op{--bg:#12352B;--bd:#2F7A61;--tx:#BDEBDC}[data-theme=dark] .dv-card.ad{--bg:#302C24;--bd:#5E5747;--tx:#E9E3D6}
+.dv-card:not(:disabled):hover,.dv-card:not(:disabled):focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px rgba(11,45,77,.14)}
+.dv-card:disabled{cursor:default}
+.dv-card.lead{padding:16px 18px}.dv-card.lead .dv-ph{width:64px;height:64px}
+.dv-ph{width:48px;height:48px;border-radius:50%;overflow:hidden;flex:none;border:2px solid #fff;box-shadow:0 2px 8px rgba(11,45,77,.16);background:#fff;display:grid;place-items:center}
+.dv-ph img,.dv-ph .art{width:100%;height:100%;object-fit:cover}
+.dv-in{font:700 16px var(--f-serif);color:var(--tx)}
+[data-theme=dark] .dv-ph{background:var(--bd);border-color:var(--bd)}
+.dv-tx{display:flex;flex-direction:column;min-width:0;flex:1}.dv-tx b{font:600 14.5px/19px var(--f-sans)}.dv-tx small{font:500 12.5px/17px var(--f-sans);opacity:.82;margin-top:2px}.dv-tx i{font:600 9.5px/13px var(--f-mono);font-style:normal;letter-spacing:.05em;text-transform:uppercase;opacity:.65;margin-top:4px}
+.dv-go{flex:none;font:600 11px/18px var(--f-sans);padding:2px 9px;border-radius:999px;background:var(--tx);color:var(--bg);opacity:.85}
+.dv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 button.team{width:100%;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border)}
 .team .cv-hint{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font:600 12px/18px var(--f-sans);color:var(--link);opacity:.75;transition:opacity .18s}
 .team:hover .cv-hint,.team:focus-visible .cv-hint{opacity:1}
