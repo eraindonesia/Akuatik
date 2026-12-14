@@ -232,7 +232,7 @@ function pageBanner(o) {
 function subnav(menu, sub) {
   return '<nav class="subnav" aria-label="Submenu"><div class="wrap">' + menu.subs.map((s, i) => '<a href="#' + menu.path + '/' + s[0] + '" class="' + (s[0] === sub ? 'on' : '') + '" ' + (s[0] === sub ? 'aria-current="page"' : '') + '><span class="n">' + String(i + 1).padStart(2, '0') + '</span>' + esc(s[1]) + '</a>').join('') + '</div></nav>';
 }
-function menuOf(k) { return Shell.menu.filter(m => m.k === k)[0]; }
+function menuOf(k) { return (Shell.menu || buildMenu()).filter(m => m.k === k)[0]; }   // buka/refresh langsung di subhalaman: menu belum dibangun Shell.public
 function bindPager(root, fn) { root.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) fn(Number(b.dataset.p)); }); }
 
 /* ---------- form publik/umum ---------- */
