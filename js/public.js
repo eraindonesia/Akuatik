@@ -95,7 +95,15 @@ const OrgChart = {
     rows.forEach(r => { byId[r.id] = { r: r, kids: [] }; });
     if (rows.some(r => r.parentId)) rows.forEach(r => { const n = byId[r.id], p = r.parentId && byId[r.parentId]; if (p && p !== n) p.kids.push(n); else roots.push(n); });
     else { const st = []; rows.slice().sort((x, y) => (Number(x.order) || 999) - (Number(y.order) || 999)).forEach(r => { const lv = Number(String(r.level || '3').charAt(0)) || 3, n = byId[r.id]; while (st.length && st[st.length - 1].lv >= lv) st.pop(); if (st.length) st[st.length - 1].n.kids.push(n); else roots.push(n); st.push({ lv: lv, n: n }); }); }
-    Object.keys(byId).forEach(k => sortKids(byId[k].kids)); return sortKids(roots);
+    Object.keys(byId).forEach(k => sortKids(byId[k].kids)); Object.keys(byId).forEach(k => this.balance(byId[k].kids)); return sortKids(roots);
+  },
+  /** bawahan ganjil (≥3): cabang terbesar (paling banyak turunan) ditaruh di tengah, sisanya tetap urut "order" — seperti bagan acuan
+      (Secretary | Executive Director | General Treasurer). Bila tidak ada satu cabang besar yang unggul, urutan tidak diubah. */
+  balance(kids) {
+    if (kids.length < 3 || !(kids.length % 2)) return;
+    const size = (n, d) => d > 20 ? 0 : n.kids.reduce((a, k) => a + 1 + size(k, (d || 0) + 1), 0), sz = kids.map(size), mx = Math.max.apply(null, sz);
+    if (mx < 2 || sz.filter(v => v === mx).length !== 1) return;                 // hanya cabang yang benar-benar besar (≥2 turunan)
+    const big = kids.splice(sz.indexOf(mx), 1)[0]; kids.splice((kids.length) / 2, 0, big);
   },
   node(n, seen) {
     if (seen[n.r.id]) return ''; seen[n.r.id] = 1;
